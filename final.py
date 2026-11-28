@@ -7,6 +7,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 
 
 # Function: explore_data
@@ -118,6 +119,79 @@ def train_models(features, labels, preprocessor):
     print("Random Forest mean F1:", forest_f1.mean())
 
 
+# Function: build_final_model
+# Purpose: Creates the Random Forest with the best hyperparameters
+#          found in our 3 searches (see search.py)
+# Parameters: preprocessor
+# Returns: Pipeline with the tuned Random Forest
+# Side effects: None
+
+def build_final_model(preprocessor):
+    final_model = Pipeline([
+        ("prep", preprocessor),
+        ("model", RandomForestClassifier(
+            n_estimators=500,
+            max_depth=20,
+            max_features=0.3,
+            min_samples_leaf=4,
+            min_samples_split=15,
+            class_weight="balanced",
+            random_state=42
+        ))
+    ])
+    return final_model
+
+
+# Function: evaluate_cv
+# Purpose: Cross-validates the tuned model on the training data
+# Parameters: final_model, features, labels
+# Returns: None
+# Side effects: Prints mean CV accuracy, precision, recall and F1
+
+def evaluate_cv(final_model, features, labels):
+    print("\nTuned Random Forest - 5-fold cross-validation on training data:")
+    for metric in ["accuracy", "precision", "recall", "f1"]:
+        scores = cross_val_score(
+            final_model, features, labels, cv=5, scoring=metric, n_jobs=-1
+        )
+        print(metric, "mean:", round(scores.mean(), 4),
+              "std:", round(scores.std(), 4))
+
+
+# Function: show_feature_importances
+# Purpose: Shows which features the tuned model relies on most
+# Parameters: final_model (already fitted)
+# Returns: None
+# Side effects: Prints the top 10 features
+
+def show_feature_importances(final_model):
+    importances = final_model.named_steps["model"].feature_importances_
+    names = final_model.named_steps["prep"].get_feature_names_out()
+    print("\nTop 10 feature importances:")
+    for importance, name in sorted(zip(importances, names), reverse=True)[:10]:
+        print(round(importance, 4), name)
+
+
+# Function: evaluate_test
+# Purpose: Runs the tuned model ONCE on the untouched test set
+# Parameters: final_model (already fitted), test_set
+# Returns: None
+# Side effects: Prints test accuracy, precision, recall and F1
+
+def evaluate_test(final_model, test_set):
+    test_features = test_set.drop(["Revenue", "PageValues"], axis=1)
+    test_labels = test_set["Revenue"]
+
+    # The pipeline only transforms the test data; it is NOT refit on it
+    predictions = final_model.predict(test_features)
+
+    print("\nTuned Random Forest - test set results:")
+    print("accuracy:", round(accuracy_score(test_labels, predictions), 4))
+    print("precision:", round(precision_score(test_labels, predictions), 4))
+    print("recall:", round(recall_score(test_labels, predictions), 4))
+    print("f1:", round(f1_score(test_labels, predictions), 4))
+
+
 # Function: main
 # Purpose: Runs the program
 # Parameters: None
@@ -142,5 +216,13 @@ def main():
     find_correlations(train_set)
     features, labels, preprocessor = prepare_data(train_set)
     train_models(features, labels, preprocessor)
+
+    # Tuned model: cross-validate, train on the full training set,
+    # inspect it, then score the test set once
+    final_model = build_final_model(preprocessor)
+    evaluate_cv(final_model, features, labels)
+    final_model.fit(features, labels)
+    show_feature_importances(final_model)
+    evaluate_test(final_model, test_set)
 
 main()
