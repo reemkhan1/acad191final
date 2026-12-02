@@ -1,13 +1,11 @@
 '''
-Your Name
+Reem Khan, Sahil Kochhar
 ACAD 191, Fall 2026
-Your USC Email
+reemkhan@usc.edu, sahilkoc@usc.edu
 Final Project
 '''
 
-# AI use: ChatGPT helped adjust chart colors, size, and a histogram slider.
-# Replace this disclosure with a complete account of your actual AI use.
-
+# AI Disclosure: Used to improve chart colors, dimensions, and readability in explore_data() and visualize_data(). AI also helped implement the interactive histogram slider in browse_histograms(). 
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.widgets import Slider
@@ -50,9 +48,9 @@ def visualize_data(shoppers):
                        y="ProductRelated_Duration",
                        figsize=(10, 6), color="#262626",
                        alpha=0.25, s=12)
-    ax.set_title("Product Pages Viewed vs. Browsing Time")
-    ax.set_xlabel("Product Pages Viewed")
-    ax.set_ylabel("Time Spent on Product Pages (seconds)")
+    ax.set_title("ProductRelated vs. ProductRelated_Duration")
+    ax.set_xlabel("ProductRelated")
+    ax.set_ylabel("ProductRelated_Duration")
     ax.grid(alpha=0.15)
     plt.tight_layout()
     plt.show()
