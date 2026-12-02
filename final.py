@@ -1,5 +1,16 @@
+'''
+Your Name
+ACAD 191, Fall 2026
+Your USC Email
+Final Project
+'''
+
+# AI use: ChatGPT helped adjust chart colors, size, and a histogram slider.
+# Replace this disclosure with a complete account of your actual AI use.
+
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.widgets import Slider
 
 from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.preprocessing import OneHotEncoder
@@ -20,7 +31,10 @@ def explore_data(shoppers):
     shoppers.info()
     print(shoppers.describe())
     print(shoppers["VisitorType"].value_counts())
-    shoppers.hist()
+    shoppers.hist(figsize=(15, 10), bins=30, color="#262626",
+                  edgecolor="white")
+    plt.suptitle("Online Shopping: Numerical Attributes", fontsize=17)
+    plt.tight_layout()
     plt.show()
 
 
@@ -31,11 +45,54 @@ def explore_data(shoppers):
 # Side effects: Displays scatter plot
 
 def visualize_data(shoppers):
-    shoppers.plot(kind="scatter",
-                  x="ProductRelated",
-                  y="ProductRelated_Duration")
+    ax = shoppers.plot(kind="scatter",
+                       x="ProductRelated",
+                       y="ProductRelated_Duration",
+                       figsize=(10, 6), color="#262626",
+                       alpha=0.25, s=12)
+    ax.set_title("Product Pages Viewed vs. Browsing Time")
+    ax.set_xlabel("Product Pages Viewed")
+    ax.set_ylabel("Time Spent on Product Pages (seconds)")
+    ax.grid(alpha=0.15)
+    plt.tight_layout()
     plt.show()
 
+
+# Function: browse_histograms
+# Purpose: Lets the user switch between numerical attributes
+# Parameters: shoppers
+# Returns: None
+# Side effects: Displays an interactive histogram
+
+def browse_histograms(shoppers):
+    attributes = ["ProductRelated", "ProductRelated_Duration",
+                  "BounceRates", "ExitRates", "Administrative",
+                  "Informational", "SpecialDay", "PageValues"]
+
+    fig, ax = plt.subplots(figsize=(11, 6))
+    plt.subplots_adjust(bottom=0.23)
+    slider_area = plt.axes((0.23, 0.09, 0.62, 0.04))
+    slider = Slider(slider_area, "Attribute", 0, len(attributes)-1,
+                    valinit=0, valstep=1, color="#97BC37")
+
+    def update(value):
+        ax.clear()
+        name = attributes[int(value)]
+        shoppers.hist(column=name, bins=35, ax=ax,
+                      color="#262626", edgecolor="white", grid=False)
+        median = shoppers[name].median()
+        ax.axvline(median, color="#97BC37", linewidth=2,
+                   label="Median")
+        ax.set_title(name.replace("_", " "), fontsize=16)
+        ax.set_xlabel(name.replace("_", " "))
+        ax.set_ylabel("Sessions")
+        ax.legend(frameon=False)
+        ax.grid(axis="y", alpha=0.15)
+        fig.canvas.draw_idle()
+
+    slider.on_changed(update)
+    update(0)
+    plt.show()
 
 # Function: find_correlations
 # Purpose: Finds linear correlations between attributes
@@ -206,6 +263,7 @@ def main():
         return
 
     explore_data(shoppers)
+    browse_histograms(shoppers)
 
     train_set, test_set = train_test_split(
         shoppers, test_size=0.2,
